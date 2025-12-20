@@ -183,8 +183,10 @@ export default function Home() {
               Get Delegate Hints
             </h1>
             <p className="text-sm leading-6 text-slate-300">
-              A simple tool to retrieve orchestrator list hints. This helps
-              reduce gas fees when interacting with methods on the{" "}
+              Retrieve orchestrator list hints to reduce gas costs using a
+              delegator or orchestrator address. When available, unbonding locks
+              appear to simplify withdrawals. This helps when interacting with
+              Livepeer's{" "}
               <a
                 href="https://arbiscan.io/address/0x35Bcf3c30594191d53231E4FF333E8A770453e40"
                 target="_blank"
