@@ -23,6 +23,9 @@ importers:
       web3:
         specifier: ^4.16.0
         version: 4.16.0(typescript@5.9.3)(zod@3.25.76)
+      web3-utils:
+        specifier: ^4.3.3
+        version: 4.3.3
       web3-validator:
         specifier: ^2.0.6
         version: 2.0.6
