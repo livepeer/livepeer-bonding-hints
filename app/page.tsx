@@ -6,15 +6,27 @@ import { useState } from "react";
 import { isAddress } from "web3-validator";
 import type { Hints } from "./api/getHints";
 
+type UnbondingLock = {
+  amount: string;
+  unbondingLockId: string;
+};
+
+type LocksResponse = {
+  enabled: boolean;
+  locks: UnbondingLock[];
+};
+
 /**
  * Home component.
  */
 export default function Home() {
   const [delegator, setDelegator] = useState("");
   const [orchestrator, setOrchestrator] = useState("");
-  const [results, setResults] = useState<{ hints: Hints | null }>({
-    hints: null,
-  });
+  const [results, setResults] = useState<{
+    hints: Hints | null;
+    locks: UnbondingLock[] | null;
+    locksEnabled: boolean;
+  }>({ hints: null, locks: null, locksEnabled: false });
   const [addressError, setAddressError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -87,6 +99,27 @@ export default function Home() {
   };
 
   /**
+   * Fetches unbonding locks for a delegator (if enabled).
+   * @param delegator - The delegator address.
+   * @returns The locks response with enabled flag.
+   */
+  const fetchUnbondingLocks = async (
+    delegator: string
+  ): Promise<LocksResponse> => {
+    const response = await fetch(
+      `/api/getUnbondingLocks?delegator=${delegator.toLowerCase()}`
+    );
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.error || "Failed to fetch unbonding locks.");
+    }
+    return {
+      enabled: data.enabled,
+      locks: data.locks ?? [],
+    };
+  };
+
+  /**
    * Fetches hints based on the provided delegator or orchestrator address.
    * If the orchestrator address is not provided, it fetches it using the delegator
    * address.
@@ -119,88 +152,174 @@ export default function Home() {
       }
 
       const hints = await fetchHints(orch);
-      setResults({ hints });
+      let locksEnabled = false;
+      let locks: UnbondingLock[] | null = null;
+
+      if (isValidEthAddress(delegator)) {
+        try {
+          const locksResponse = await fetchUnbondingLocks(delegator);
+          locksEnabled = locksResponse.enabled;
+          locks = locksResponse.locks;
+        } catch (error) {
+          console.error("Error fetching unbonding locks:", error);
+        }
+      }
+
+      setResults({ hints, locks, locksEnabled });
     } catch (error) {
       console.error("Error fetching hints:", error);
-      setResults({ hints: null });
+      setResults({ hints: null, locks: null, locksEnabled: false });
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-6 pb-16 gap-12 sm:p-16 bg-gray-900 text-white font-sans">
-      <main className="flex flex-col gap-6 row-start-2 items-center sm:items-start">
-        <h1 className="text-2xl font-bold">Get Delegate Hints</h1>
-        <p>
-          A simple tool to retrieve orchestrator list hints <br />
-          This helps reduce gas fees when interacting with <br />
-          methods on the{" "}
-          <a
-            href="https://arbiscan.io/address/0x35Bcf3c30594191d53231E4FF333E8A770453e40"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-blue-400 underline"
-          >
-            BondingManager
-          </a>{" "}
-          contract.
-        </p>
-        <div className="w-full sm:w-96">
-          <input
-            type="text"
-            placeholder="Enter Delegator Address"
-            value={delegator}
-            onChange={handleDelegatorChange}
-            className={`border p-2 rounded w-full bg-gray-800 text-white mt-4 ${addressError ? "border-red-500" : "border-gray-700"
-              }`}
-          />
+    <div className="min-h-screen px-4 py-12 sm:px-8 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white font-sans">
+      <main className="mx-auto w-full max-w-2xl">
+        <div className="rounded-2xl border border-slate-800/70 bg-slate-900/60 p-5 shadow-xl shadow-slate-950/40 backdrop-blur sm:p-6">
+          <div className="flex flex-col gap-3">
+            <h1 className="text-3xl font-semibold tracking-tight">
+              Get Delegate Hints
+            </h1>
+            <p className="text-sm leading-6 text-slate-300">
+              A simple tool to retrieve orchestrator list hints. This helps
+              reduce gas fees when interacting with methods on the{" "}
+              <a
+                href="https://arbiscan.io/address/0x35Bcf3c30594191d53231E4FF333E8A770453e40"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-cyan-300 underline decoration-cyan-400/60 underline-offset-4"
+              >
+                BondingManager
+              </a>{" "}
+              contract.
+            </p>
+          </div>
+          <div className="mt-5 space-y-4">
+            <div>
+              <label className="text-xs font-semibold uppercase tracking-wide text-slate-300">
+                Delegator Address
+              </label>
+              <input
+                type="text"
+                placeholder="0x..."
+                value={delegator}
+                onChange={handleDelegatorChange}
+                className={`mt-2 w-full rounded-xl border bg-slate-950/40 px-3 py-2 text-sm text-white shadow-inner shadow-slate-950/40 focus:border-cyan-400 focus:outline-none focus:ring-1 focus:ring-cyan-400 ${addressError ? "border-red-500" : "border-slate-700"
+                  }`}
+              />
+            </div>
+            <div>
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold uppercase tracking-wide text-slate-300">
+                  Orchestrator Address
+                </label>
+                <span className="text-xs text-slate-500">Optional</span>
+              </div>
+              <p className="mt-1 text-xs text-slate-400">
+                If you already know the orchestrator address, enter it below.
+              </p>
+              <input
+                type="text"
+                placeholder="0x..."
+                value={orchestrator}
+                onChange={handleOrchestratorChange}
+                className={`mt-2 w-full rounded-xl border bg-slate-950/40 px-3 py-2 text-sm text-white shadow-inner shadow-slate-950/40 focus:border-cyan-400 focus:outline-none focus:ring-1 focus:ring-cyan-400 ${addressError ? "border-red-500" : "border-slate-700"
+                  }`}
+              />
+              {addressError && (
+                <p className="text-red-400 text-xs mt-2">{addressError}</p>
+              )}
+            </div>
+            <button
+              onClick={getHints}
+              className={`inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 px-5 py-2 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:brightness-110 ${!isValidEthAddress(delegator) && !isValidEthAddress(orchestrator)
+                ? "opacity-50 cursor-not-allowed"
+                : ""
+                }`}
+              disabled={
+                !isValidEthAddress(delegator) && !isValidEthAddress(orchestrator)
+              }
+            >
+              {loading ? "Loading..." : "Get Hints"}
+            </button>
+          </div>
         </div>
-        <div className="w-full sm:w-96">
-          <p className="text-sm text-gray-400 mt-2">
-            If you already know the orchestrator address, you can enter it below.
-          </p>
-          <input
-            type="text"
-            placeholder="Enter Orchestrator Address (optional)"
-            value={orchestrator}
-            onChange={handleOrchestratorChange}
-            className={`border p-2 rounded w-full bg-gray-800 text-white mt-4 ${addressError ? "border-red-500" : "border-gray-700"
-              }`}
-          />
-          {addressError && (
-            <p className="text-red-500 text-sm mt-1">{addressError}</p>
-          )}
-        </div>
-        <button
-          onClick={getHints}
-          className={`bg-blue-500 text-white px-4 py-2 rounded mt-4 ${!isValidEthAddress(delegator) && !isValidEthAddress(orchestrator)
-            ? "opacity-50 cursor-not-allowed"
-            : ""
-            }`}
-          disabled={
-            !isValidEthAddress(delegator) && !isValidEthAddress(orchestrator)
-          }
-        >
-          {loading ? "Loading..." : "Get Hints"}
-        </button>
         {loading && (
           <div className="flex items-center justify-center mt-6">
             <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500"></div>
           </div>
         )}
         {!loading && results.hints && (
-          <div className="mt-4 p-4 rounded bg-gray-800 w-full sm:w-96 shadow-lg">
-            <h2 className="text-lg font-semibold text-green-400">Hints</h2>
-            <p className="text-green-300 break-words">
-              <span className="font-medium underline">Previous:</span>{" "}
-              {results.hints.prev || "N/A"}
-            </p>
-            <p className="text-green-300 break-words mt-2">
-              <span className="font-medium underline">Next:</span>{" "}
-              {results.hints.next || "N/A"}
-            </p>
-          </div>
+          <>
+            <div className="mt-5 rounded-2xl border border-slate-800/70 bg-slate-900/60 p-4 shadow-lg shadow-slate-950/40">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-semibold text-cyan-300">Hints</h2>
+              </div>
+              <div className="mt-3 space-y-2">
+                <div className="rounded-lg border border-slate-800/60 bg-slate-950/40 p-2.5">
+                  <div className="text-xs uppercase tracking-wide text-slate-400">
+                    Previous
+                  </div>
+                  <div className="mt-1 font-mono text-sm text-slate-200 break-all">
+                    {results.hints.prev || "N/A"}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-slate-800/60 bg-slate-950/40 p-2.5">
+                  <div className="text-xs uppercase tracking-wide text-slate-400">
+                    Next
+                  </div>
+                  <div className="mt-1 font-mono text-sm text-slate-200 break-all">
+                    {results.hints.next || "N/A"}
+                  </div>
+                </div>
+              </div>
+            </div>
+            {results.locksEnabled && (
+              <div className="mt-5 rounded-2xl border border-slate-800/70 bg-slate-900/60 p-4 shadow-lg shadow-slate-950/40">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-lg font-semibold text-cyan-300">
+                    Unbonding Locks
+                  </h2>
+                  {results.locks && results.locks.length > 0 && (
+                    <span className="text-xs uppercase tracking-wide text-cyan-200 bg-cyan-500/10 border border-cyan-500/30 px-2 py-0.5 rounded-full">
+                      {results.locks.length} total
+                    </span>
+                  )}
+                </div>
+                {results.locks && results.locks.length > 0 ? (
+                  <ul className="mt-3 space-y-2.5">
+                    {results.locks.map((lock) => (
+                      <li
+                        key={lock.unbondingLockId}
+                        className="rounded-lg border border-slate-800/60 bg-slate-950/40 p-2.5 text-slate-200"
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="text-xs uppercase tracking-wide text-slate-400">
+                            Lock ID
+                          </div>
+                          <div className="text-xs uppercase tracking-wide text-slate-400">
+                            Amount
+                          </div>
+                        </div>
+                        <div className="mt-1 flex items-center justify-between gap-3">
+                          <div className="font-mono text-sm break-all text-slate-200">
+                            {lock.unbondingLockId}
+                          </div>
+                          <div className="font-mono text-sm text-slate-200">
+                            {lock.amount}
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-slate-300 mt-2">No unbonding locks.</p>
+                )}
+              </div>
+            )}
+          </>
         )}
       </main>
     </div>

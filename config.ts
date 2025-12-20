@@ -18,3 +18,7 @@ export const BONDING_MANAGER_ADDRESS: string =
   "0x35Bcf3c30594191d53231E4FF333E8A770453e40";
 export const ROUNDS_MANAGER_ADDRESS: string =
   "0xdd6f56DcC28D3F5f27084381fE8Df634985cc39f";
+export const LIVEPEER_SUBGRAPH_URL: string =
+  "https://gateway.thegraph.com/api/subgraphs/id/FE63YgkzcpVocxdCEyEYbvjYqEf2kb1A6daMYRxmejYC";
+export const LIVEPEER_GRAPHQL_TOKEN: string | undefined =
+  process.env.LIVEPEER_GRAPHQL_TOKEN;
