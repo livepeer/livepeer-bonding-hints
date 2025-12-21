@@ -16,9 +16,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "Delegate Hints",
+  title: "Livepeer Bonding Hints",
   description:
-    "Small app to retrieve delegator hints for orchestrators, helping reduce gas fees when interacting with Livepeer BondingManager contract.",
+    "Small app to retrieve bonding hints for orchestrators and unbonding locks, helping reduce gas fees when interacting with Livepeer BondingManager contract.",
 };
 
 /**
@@ -34,7 +34,7 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <GithubCorner href="https://github.com/rickstaa/livepeer-delegate-hints" />
+        <GithubCorner href="https://github.com/rickstaa/livepeer-bonding-hints" />
         {children}
       </body>
     </html>

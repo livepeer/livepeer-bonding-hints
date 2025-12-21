@@ -199,7 +199,7 @@ export default function Home() {
         <div className="rounded-2xl border border-slate-800/70 bg-slate-900/60 p-5 shadow-xl shadow-slate-950/40 backdrop-blur sm:p-6">
           <div className="flex flex-col gap-3">
             <h1 className="text-3xl font-semibold tracking-tight">
-              Get Delegate Hints
+              Get Bonding Hints
             </h1>
             <p className="text-sm leading-6 text-slate-300">
               Retrieve orchestrator list hints to reduce gas costs using a
