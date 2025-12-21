@@ -9,11 +9,13 @@ import type { Hints } from "./api/getHints";
 type UnbondingLock = {
   amount: string;
   unbondingLockId: string;
+  withdrawRound: string;
 };
 
 type LocksResponse = {
   enabled: boolean;
   locks: UnbondingLock[];
+  currentRound: string | null;
 };
 
 /**
@@ -26,7 +28,8 @@ export default function Home() {
     hints: Hints | null;
     locks: UnbondingLock[] | null;
     locksEnabled: boolean;
-  }>({ hints: null, locks: null, locksEnabled: false });
+    currentRound: string | null;
+  }>({ hints: null, locks: null, locksEnabled: false, currentRound: null });
   const [addressError, setAddressError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -46,6 +49,10 @@ export default function Home() {
   const handleDelegatorChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.toLowerCase();
     setDelegator(value);
+    if (!value) {
+      setAddressError("");
+      return;
+    }
     setAddressError(
       isValidEthAddress(value) ? "" : "Invalid Ethereum address."
     );
@@ -58,6 +65,10 @@ export default function Home() {
   const handleOrchestratorChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.toLowerCase();
     setOrchestrator(value);
+    if (!value) {
+      setAddressError("");
+      return;
+    }
     setAddressError(
       isValidEthAddress(value) ? "" : "Invalid Ethereum address."
     );
@@ -116,6 +127,7 @@ export default function Home() {
     return {
       enabled: data.enabled,
       locks: data.locks ?? [],
+      currentRound: data.currentRound ?? null,
     };
   };
 
@@ -154,21 +166,28 @@ export default function Home() {
       const hints = await fetchHints(orch);
       let locksEnabled = false;
       let locks: UnbondingLock[] | null = null;
+      let currentRound: string | null = null;
 
       if (isValidEthAddress(delegator)) {
         try {
           const locksResponse = await fetchUnbondingLocks(delegator);
           locksEnabled = locksResponse.enabled;
           locks = locksResponse.locks;
+          currentRound = locksResponse.currentRound;
         } catch (error) {
           console.error("Error fetching unbonding locks:", error);
         }
       }
 
-      setResults({ hints, locks, locksEnabled });
+      setResults({ hints, locks, locksEnabled, currentRound });
     } catch (error) {
       console.error("Error fetching hints:", error);
-      setResults({ hints: null, locks: null, locksEnabled: false });
+      setResults({
+        hints: null,
+        locks: null,
+        locksEnabled: false,
+        currentRound: null,
+      });
     } finally {
       setLoading(false);
     }
@@ -290,31 +309,68 @@ export default function Home() {
                     </span>
                   )}
                 </div>
+                {results.currentRound && (
+                  <div className="mt-2 text-xs uppercase tracking-wide text-slate-400">
+                    Current round{" "}
+                    <span className="font-mono text-slate-200">
+                      {results.currentRound}
+                    </span>
+                  </div>
+                )}
                 {results.locks && results.locks.length > 0 ? (
                   <ul className="mt-3 space-y-2.5">
-                    {results.locks.map((lock) => (
-                      <li
-                        key={lock.unbondingLockId}
-                        className="rounded-lg border border-slate-800/60 bg-slate-950/40 p-2.5 text-slate-200"
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="text-xs uppercase tracking-wide text-slate-400">
-                            Lock ID
+                    {results.locks.map((lock) => {
+                      const currentRound = results.currentRound
+                        ? Number(results.currentRound)
+                        : null;
+                      const withdrawRound = Number(lock.withdrawRound);
+                      const isAvailable =
+                        currentRound !== null &&
+                        Number.isFinite(withdrawRound) &&
+                        currentRound >= withdrawRound;
+
+                      return (
+                        <li
+                          key={lock.unbondingLockId}
+                          className="rounded-lg border border-slate-800/60 bg-slate-950/40 p-2.5 text-slate-200"
+                        >
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="text-xs uppercase tracking-wide text-slate-400">
+                              Lock ID
+                            </div>
+                            <div className="flex items-center gap-2 text-xs uppercase tracking-wide text-slate-400">
+                              <span>Withdraw round</span>
+                              <span className="text-slate-500">•</span>
+                              <span>Amount</span>
+                            </div>
                           </div>
-                          <div className="text-xs uppercase tracking-wide text-slate-400">
-                            Amount
+                          <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+                            <div className="font-mono text-sm break-all text-slate-200">
+                              {lock.unbondingLockId}
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <div className="font-mono text-sm text-slate-200">
+                                {lock.withdrawRound}
+                              </div>
+                              <div className="font-mono text-sm text-slate-200">
+                                {lock.amount}
+                              </div>
+                              {currentRound !== null && (
+                                <span
+                                  className={`text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full border ${
+                                    isAvailable
+                                      ? "bg-emerald-500/10 text-emerald-300 border-emerald-500/40"
+                                      : "bg-amber-500/10 text-amber-300 border-amber-500/40"
+                                  }`}
+                                >
+                                  {isAvailable ? "available" : "pending"}
+                                </span>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                        <div className="mt-1 flex items-center justify-between gap-3">
-                          <div className="font-mono text-sm break-all text-slate-200">
-                            {lock.unbondingLockId}
-                          </div>
-                          <div className="font-mono text-sm text-slate-200">
-                            {lock.amount}
-                          </div>
-                        </div>
-                      </li>
-                    ))}
+                        </li>
+                      );
+                    })}
                   </ul>
                 ) : (
                   <p className="text-slate-300 mt-2">No unbonding locks.</p>

@@ -11,11 +11,17 @@ import {
 type UnbondingLock = {
   amount: string;
   unbondingLockId: string;
+  withdrawRound: string;
 };
 
 type DelegatorLocksResponse = {
   delegator: {
     unbondingLocks: UnbondingLock[];
+  } | null;
+  protocol: {
+    currentRound: {
+      id: string;
+    } | null;
   } | null;
 };
 
@@ -25,6 +31,12 @@ const SUBGRAPH_QUERY = gql`
       unbondingLocks {
         amount
         unbondingLockId
+        withdrawRound
+      }
+    }
+    protocol(id: "0") {
+      currentRound {
+        id
       }
     }
   }
@@ -37,7 +49,7 @@ const SUBGRAPH_QUERY = gql`
  */
 const fetchUnbondingLocks = async (
   delegator: string
-): Promise<UnbondingLock[]> => {
+): Promise<{ locks: UnbondingLock[]; currentRound: string | null }> => {
   const client = new GraphQLClient(LIVEPEER_SUBGRAPH_URL, {
     headers: LIVEPEER_GRAPHQL_TOKEN
       ? { Authorization: `Bearer ${LIVEPEER_GRAPHQL_TOKEN}` }
@@ -48,7 +60,10 @@ const fetchUnbondingLocks = async (
     id: delegator.toLowerCase(),
   });
 
-  return data.delegator?.unbondingLocks ?? [];
+  return {
+    locks: data.delegator?.unbondingLocks ?? [],
+    currentRound: data.protocol?.currentRound?.id ?? null,
+  };
 };
 
 /**
@@ -75,10 +90,13 @@ export async function GET(request: Request) {
   }
 
   try {
-    const locks = await fetchUnbondingLocks(delegator);
-    return new Response(JSON.stringify({ enabled: true, locks }), {
-      status: 200,
-    });
+    const { locks, currentRound } = await fetchUnbondingLocks(delegator);
+    return new Response(
+      JSON.stringify({ enabled: true, locks, currentRound }),
+      {
+        status: 200,
+      }
+    );
   } catch (error) {
     console.error(
       `Error fetching unbonding locks for delegator: ${delegator}.`,
