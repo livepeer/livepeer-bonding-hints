@@ -1,4 +1,4 @@
-# Delegate Hints
+# Bonding Hints
 
 A simple tool to retrieve orchestrator list hints (to reduce gas when interacting with the list) based on either the orchestrator address or the delegator address, and show any unbonding locks when available so you can identify locks to withdraw during undelegation. This helps when interacting with Livepeer's [BondingManager](https://arbiscan.io/address/0x35Bcf3c30594191d53231E4FF333E8A770453e40) smart contract.
 
