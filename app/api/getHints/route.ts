@@ -138,7 +138,7 @@ export async function GET(request: Request) {
         `Error fetching hints for orchestrator: ${orchestrator}. Message: ${error.message}`,
         error
       );
-      return new Response(JSON.stringify({ error: error.message }), {
+      return new Response(JSON.stringify({ error: "Failed to fetch hints." }), {
         status: 500,
       });
     } else {
