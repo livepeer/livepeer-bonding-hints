@@ -62,9 +62,7 @@ export async function GET(request: Request) {
       error
     );
 
-    const errorMessage =
-      error instanceof Error ? error.message : "An unknown error occurred.";
-    return new Response(JSON.stringify({ error: errorMessage }), {
+    return new Response(JSON.stringify({ error: "Failed to fetch orchestrator." }), {
       status: 500,
     });
   }
